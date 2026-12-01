@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tropel Simulator</title>
+
+  <!-- PLEASE NO CHANGES BELOW THIS LINE (UNTIL I SAY SO) -->
+  <script src="libraries/p5.min.js"></script>
+  <script src="physics.js"></script>
+  <script src="spline.js"></script>
+  <script src="shaders.js"></script>
+  <script src="effects.js"></script>
+  <script src="weather.js"></script>
+  <script src="world.js"></script>
+  <script src="crowd.js"></script>
+  <script src="vehicles.js"></script>
+  <script src="player.js"></script>
+  <script src="manager.js"></script>
+  <script src="ui.js"></script>
+  <script src="tropel.js"></script>
+  <!-- OK, YOU CAN MAKE CHANGES BELOW THIS LINE AGAIN -->
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #222;
+      color: white;
+      font-family: sans-serif;
+    }
+    canvas { display: block; }
+    #hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      padding: 8px 12px;
+      background: rgba(0, 0, 0, 0.55);
+      border-radius: 6px;
+    }
+    #screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+    #screen h1 { margin: 0 0 12px; font-size: 48px; }
+    #screen p {
+      margin: 0;
+      max-width: 560px;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+
+<body>
+  <!-- El texto va en HTML porque en WEBGL p5 necesita cargar una fuente -->
+  <div id="hud" hidden></div>
+  <div id="screen"><h1></h1><p></p></div>
+</body>
+</html>
