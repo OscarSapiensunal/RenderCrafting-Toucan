@@ -18,34 +18,24 @@ function updateHUD(levelName) {
   const progress = floor(100 * player.place.s / world.route.length);
   const hud = document.getElementById("hud");
   const gas = game.clouds.some((cloud) => cloud.contains(player.pos));
+  const obstacleAhead = world.obstacles.some((obstacle) =>
+    obstacle.s - player.place.s > 0 &&
+    obstacle.s - player.place.s < 260);
 
   hud.hidden = false;
-  hud.innerHTML = "";
-
-  const status = document.createElement("div");
-  status.textContent = [
-    levelName,
-    `Energía: ${ceil(player.energy)} %`,
-    `Marcha: ${crowd.active().length}/${crowd.minimum} mín.`,
-    `Ruta: ${progress} %`,
-    `Puntaje: ${floor(game.score)}`,
-    weather.raining ? "Lluvia" : "Sin lluvia",
-    gas ? "¡Gas cerca!" : "",
-    "P: pausa"
-  ].filter(Boolean).join(" · ");
-
-  const energy = document.createElement("progress");
-  energy.max = Player.MAX_ENERGY;
-  energy.value = player.energy;
-  energy.setAttribute("aria-label", "Energía");
-
-  const route = document.createElement("progress");
-  route.max = 100;
-  route.value = progress;
-  route.setAttribute("aria-label", "Progreso de la ruta");
-
-  hud.append(status, energy, document.createTextNode(" Energía "), route,
-    document.createTextNode(" Ruta"));
+  hud.querySelector('[data-hud="level"]').textContent = levelName;
+  hud.querySelector('[data-hud="weather"]').textContent =
+    weather.raining ? "Lluvia" : "Tiempo seco";
+  hud.querySelector('[data-hud="energy-value"]').textContent =
+    `${ceil(player.energy)} %`;
+  hud.querySelector('[data-hud="energy"]').value = player.energy;
+  hud.querySelector('[data-hud="crowd"]').textContent =
+    `${crowd.active().length} / ${crowd.minimum} mín.`;
+  hud.querySelector('[data-hud="route-value"]').textContent = `${progress} %`;
+  hud.querySelector('[data-hud="route"]').value = progress;
+  hud.querySelector('[data-hud="score"]').textContent = floor(game.score);
+  hud.querySelector('[data-hud="gas"]').hidden = !gas;
+  hud.querySelector('[data-hud="obstacle"]').hidden = !obstacleAhead;
 }
 
 function hideHUD() {

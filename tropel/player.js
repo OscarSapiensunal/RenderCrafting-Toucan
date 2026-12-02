@@ -8,6 +8,8 @@ class Player extends Person {
   static WALK_SPEED = 115;
   static RUN_SPEED = 175;
   static TURN_SPEED = 2.4;       // Radianes por segundo.
+  static JUMP_SPEED = 285;
+  static JUMP_COST = 2;
 
   // Códigos de las teclas.
   static KEY_W = 87;
@@ -29,10 +31,19 @@ class Player extends Person {
     this.running = false;
     this.hasMask = true;
     this.cameraEye = undefined;
+    this.jumpVelocity = 0;
     this.updatePlace();
   }
 
   update(dt) {
+    if (this.hop > 0 || this.jumpVelocity > 0) {
+      this.jumpVelocity -= Physics.GRAVITY * dt;
+      this.hop = max(0, this.hop + this.jumpVelocity * dt);
+      if (this.hop === 0) {
+        this.jumpVelocity = 0;
+      }
+    }
+
     const turn = this.pressed(Player.KEY_D, RIGHT_ARROW) -
       this.pressed(Player.KEY_A, LEFT_ARROW);
     const walk = this.pressed(Player.KEY_W, UP_ARROW) -
@@ -59,6 +70,16 @@ class Player extends Person {
   // 1 si alguna de las dos teclas está oprimida, 0 si no.
   pressed(code, arrow) {
     return keyIsDown(code) || keyIsDown(arrow) ? 1 : 0;
+  }
+
+  jump() {
+    if (this.hop > 0 || this.jumpVelocity > 0 ||
+        this.energy < Player.JUMP_COST) {
+      return false;
+    }
+    this.jumpVelocity = Player.JUMP_SPEED;
+    this.energy -= Player.JUMP_COST;
+    return true;
   }
 
   // Cámara en tercera persona, detrás del jugador.

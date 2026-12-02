@@ -21,6 +21,7 @@ class World {
     this.trees = this.createTrees();
     this.streetlights = this.createStreetlights();
     this.stations = this.createStations();
+    this.obstacles = this.createObstacles(config.obstacles);
 
     // Las carpas se alternan a los dos lados de la calle.
     this.shelters = config.shelters.map((fraction, i) =>
@@ -105,6 +106,18 @@ class World {
     return stations;
   }
 
+  createObstacles(configs = []) {
+    return configs.map((config) => ({
+      ...this.route.at(config.at * this.route.length, config.lateral),
+      s: config.at * this.route.length,
+      lateral: config.lateral,
+      width: config.width,
+      height: config.height,
+      depth: config.depth,
+      color: config.color
+    }));
+  }
+
   // Normal horizontal a la cara del edificio donde chocó el proyectil.
   projectileNormal(pos) {
     for (const building of this.buildings) {
@@ -137,23 +150,59 @@ class World {
   }
 
   // Mantiene un círculo dentro de la calle o de la plaza.
-  resolve(pos, radius) {
+  resolve(pos, radius, jumpHeight = 0) {
     const road = this.route.nearest(pos);
     const roadExtra = road.dist - (World.HALF_WIDTH - radius);
 
     const plazaDist = Physics.groundDist(pos, this.plaza);
     const plazaExtra = plazaDist - (World.PLAZA_RADIUS - radius);
 
-    if (roadExtra <= 0 || plazaExtra <= 0) {
-      return;
+    if (roadExtra > 0 && plazaExtra > 0) {
+      // Está afuera: vuelve a la zona que tenga más cerca.
+      const [center, dist, extra] = roadExtra < plazaExtra ?
+        [road, road.dist, roadExtra] :
+        [this.plaza, plazaDist, plazaExtra];
+      pos.x += (center.x - pos.x) / dist * extra;
+      pos.z += (center.z - pos.z) / dist * extra;
     }
 
-    // Está afuera: vuelve a la zona que tenga más cerca.
-    const [center, dist, extra] = roadExtra < plazaExtra ?
-      [road, road.dist, roadExtra] :
-      [this.plaza, plazaDist, plazaExtra];
-    pos.x += (center.x - pos.x) / dist * extra;
-    pos.z += (center.z - pos.z) / dist * extra;
+    for (const obstacle of this.obstacles) {
+      if (jumpHeight >= obstacle.height + 5) {
+        continue;
+      }
+
+      const dx = pos.x - obstacle.x;
+      const dz = pos.z - obstacle.z;
+      const cos = Math.cos(obstacle.angle);
+      const sin = Math.sin(obstacle.angle);
+      const localX = cos * dx + sin * dz;
+      const localZ = -sin * dx + cos * dz;
+      const closestX = constrain(localX, -obstacle.width / 2, obstacle.width / 2);
+      const closestZ = constrain(localZ, -obstacle.depth / 2, obstacle.depth / 2);
+      let pushX = localX - closestX;
+      let pushZ = localZ - closestZ;
+      const distance = Math.hypot(pushX, pushZ);
+
+      if (distance >= radius) {
+        continue;
+      }
+
+      if (distance > 0) {
+        const scale = (radius - distance) / distance;
+        pushX *= scale;
+        pushZ *= scale;
+      } else if (obstacle.width / 2 - Math.abs(localX) <
+          obstacle.depth / 2 - Math.abs(localZ)) {
+        pushX = (localX < 0 ? -1 : 1) *
+          (radius + obstacle.width / 2 - Math.abs(localX));
+      } else {
+        pushZ = (localZ < 0 ? -1 : 1) *
+          (radius + obstacle.depth / 2 - Math.abs(localZ));
+      }
+
+      pos.x += cos * pushX - sin * pushZ;
+      pos.z += sin * pushX + cos * pushZ;
+    }
   }
 
   inShelter(pos) {
@@ -194,6 +243,12 @@ class World {
     for (const station of this.stations) {
       if (game.canSee(station, 120)) {
         this.drawStation(station);
+      }
+    }
+
+    for (const obstacle of this.obstacles) {
+      if (game.canSee(obstacle, 100)) {
+        this.drawObstacle(obstacle);
       }
     }
 
@@ -259,6 +314,28 @@ class World {
     this.drawBox(station, 0, 0, 125, 5, 60, [185, 45, 45]);
     for (const x of [-55, 55]) {
       this.drawBox(station, x, 0, 5, 45, 5, [70, 75, 80]);
+    }
+  }
+
+  drawObstacle(obstacle) {
+    this.drawBox(obstacle, 0, 0, obstacle.width,
+      obstacle.height, obstacle.depth, obstacle.color);
+    push();
+    translate(obstacle.x, 0, obstacle.z);
+    rotateY(-obstacle.angle);
+    translate(0, -obstacle.height * 0.25, 0);
+    Shaders.material([240, 205, 95]);
+    box(obstacle.width * 0.78, 5, obstacle.depth + 2);
+    pop();
+
+    for (const x of [-obstacle.width * 0.3, obstacle.width * 0.3]) {
+      push();
+      translate(obstacle.x, 0, obstacle.z);
+      rotateY(-obstacle.angle);
+      translate(x, -obstacle.height / 2, 0);
+      Shaders.material([45, 50, 55]);
+      box(7, obstacle.height - 8, obstacle.depth + 4);
+      pop();
     }
   }
 

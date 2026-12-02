@@ -405,6 +405,24 @@ class Crowd {
         return -side * max(-side * lateral, Crowd.CLEARANCE);
       }
     }
+
+    for (const obstacle of game.world.obstacles) {
+      if (s <= obstacle.s - 150 || s >= obstacle.s + 110 ||
+          abs(lateral - obstacle.lateral) >=
+            obstacle.width / 2 + Crowd.CLEARANCE) {
+        continue;
+      }
+
+      const clearance = obstacle.width / 2 + Crowd.CLEARANCE;
+      const left = constrain(obstacle.lateral - clearance,
+        -World.HALF_WIDTH + Crowd.CLEARANCE,
+        World.HALF_WIDTH - Crowd.CLEARANCE);
+      const right = constrain(obstacle.lateral + clearance,
+        -World.HALF_WIDTH + Crowd.CLEARANCE,
+        World.HALF_WIDTH - Crowd.CLEARANCE);
+      return abs(lateral - left) < abs(lateral - right) ? left : right;
+    }
+
     return lateral;
   }
 

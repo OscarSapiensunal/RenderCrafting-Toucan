@@ -32,32 +32,107 @@
     canvas { display: block; }
     #hud {
       position: absolute;
-      top: 12px;
-      left: 12px;
-      max-width: min(720px, calc(100vw - 48px));
-      padding: 8px 12px;
-      background: rgba(0, 0, 0, 0.55);
-      border-radius: 6px;
-      line-height: 1.5;
+      top: 16px;
+      left: 16px;
+      width: min(390px, calc(100vw - 64px));
+      padding: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      background: rgba(15, 23, 33, 0.82);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(12px);
+      color: #f5f7fa;
+      line-height: 1.4;
     }
-    #hud progress {
-      width: 110px;
-      height: 12px;
-      vertical-align: middle;
-      accent-color: #69c783;
+    .hud-header, .hud-meter-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hud-header { margin-bottom: 14px; }
+    .hud-header strong { font-size: 15px; }
+    .hud-chip {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #dce5ed;
+      font-size: 12px;
+    }
+    .hud-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .hud-metric {
+      min-width: 0;
+      padding: 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .hud-meter-label {
+      margin-bottom: 8px;
+      color: #dce5ed;
+      font-size: 12px;
+    }
+    .hud-meter-label strong { color: #fff; font-size: 14px; }
+    .hud-metric progress {
+      display: block;
+      width: 100%;
+      height: 7px;
+      border: 0;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.14);
+      accent-color: #72d49a;
+    }
+    .hud-metric progress::-webkit-progress-bar {
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .hud-metric progress::-webkit-progress-value {
+      border-radius: 9px;
+      background: #72d49a;
+    }
+    #hud [data-hud="route"]::-webkit-progress-value { background: #78b9fa; }
+    #hud [data-hud="route"] { accent-color: #78b9fa; }
+    .hud-alert {
+      margin-top: 12px;
+      color: #ff9a83;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .hud-warning { color: #f6d276; }
+    .hud-alert[hidden] { display: none; }
+    .hud-controls {
+      margin-top: 12px;
+      color: #c3ced8;
+      font-size: 12px;
     }
     #screen {
       position: absolute;
       inset: 0;
       display: flex;
-      flex-direction: column;
       justify-content: center;
       align-items: center;
       padding: 20px;
-      background: rgba(0, 0, 0, 0.6);
+      background: rgba(7, 12, 19, 0.62);
+      backdrop-filter: blur(5px);
       text-align: center;
     }
-    #screen h1 { margin: 0 0 12px; font-size: 48px; }
+    .screen-card {
+      width: min(620px, calc(100vw - 56px));
+      padding: clamp(22px, 5vw, 40px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(28, 43, 58, 0.96),
+        rgba(16, 25, 36, 0.96));
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
+    }
+    #screen h1 {
+      margin: 0 0 16px;
+      color: #f6d276;
+      font-size: clamp(32px, 7vw, 48px);
+    }
     #screen p {
       margin: 0;
       max-width: 560px;
@@ -65,12 +140,52 @@
       white-space: pre-line;
     }
     [hidden] { display: none !important; }
+    @media (max-width: 520px) {
+      #hud { top: 10px; left: 10px; width: calc(100vw - 52px); padding: 12px; }
+      .hud-grid { gap: 8px; }
+      .hud-metric { padding: 8px; }
+      #screen p { font-size: 14px; }
+    }
   </style>
 </head>
 
 <body>
   <!-- El texto va en HTML porque en WEBGL p5 necesita cargar una fuente -->
-  <div id="hud" hidden></div>
-  <div id="screen"><h1></h1><p></p></div>
+  <div id="hud" aria-live="off" hidden>
+    <div class="hud-header">
+      <strong data-hud="level"></strong>
+      <span class="hud-chip" data-hud="weather"></span>
+    </div>
+    <div class="hud-grid">
+      <div class="hud-metric">
+        <div class="hud-meter-label"><span>Energía</span><strong data-hud="energy-value"></strong></div>
+        <progress max="100" data-hud="energy" aria-label="Energía"></progress>
+      </div>
+      <div class="hud-metric">
+        <div class="hud-meter-label"><span>Marcha</span><strong data-hud="crowd"></strong></div>
+      </div>
+      <div class="hud-metric">
+        <div class="hud-meter-label"><span>Ruta</span><strong data-hud="route-value"></strong></div>
+        <progress max="100" data-hud="route" aria-label="Progreso de la ruta"></progress>
+      </div>
+      <div class="hud-metric">
+        <div class="hud-meter-label"><span>Puntaje</span><strong data-hud="score"></strong></div>
+      </div>
+    </div>
+    <div class="hud-alert" data-hud="gas" role="status" aria-live="polite" hidden>
+      ¡Gas cerca! Busca refugio.
+    </div>
+    <div class="hud-alert hud-warning" data-hud="obstacle" role="status"
+      aria-live="polite" hidden>
+      Barricada adelante: salta o rodea.
+    </div>
+    <div class="hud-controls">WASD / flechas · SHIFT correr · ESPACIO / J saltar · P pausa</div>
+  </div>
+  <div id="screen">
+    <section class="screen-card">
+      <h1></h1>
+      <p></p>
+    </section>
+  </div>
 </body>
 </html>
