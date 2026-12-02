@@ -17,7 +17,9 @@ class Shaders {
   // Patrones procedurales (uPattern en el fragment shader).
   static PLAIN = 0;
   static TILES = 1;
-  // TODO: BRICK = 2, GRASS = 3, ASPHALT = 4...
+  static BRICK = 2;
+  static GRASS = 3;
+  static ASPHALT = 4;
 
   static scene = undefined;
 
@@ -46,6 +48,19 @@ class Shaders {
     sh.setUniform("uFogColor", env.sky.map((c) => c / 255));
     sh.setUniform("uFogNear", env.fogNear);
     sh.setUniform("uFogFar", env.fogFar);
+    sh.setUniform("uWetness", env.wetness);
+
+    const vehicle = game.vehicles[0];
+    if (vehicle === undefined) {
+      sh.setUniform("uPointStrength", 0);
+    } else {
+      const light = createVector(vehicle.pos.x - eye.x,
+        vehicle.pos.y - 85 - eye.y, vehicle.pos.z - eye.z);
+      sh.setUniform("uPointPos", [
+        xAxis.dot(light), yAxis.dot(light), zAxis.dot(light)
+      ]);
+      sh.setUniform("uPointStrength", 0.7);
+    }
   }
 
   static material(rgb, options = {}) {
@@ -100,6 +115,9 @@ const sceneFrag = `
   uniform float uPattern;
   uniform float uRepeat;
   uniform float uUnlit;
+  uniform float uWetness;
+  uniform vec3 uPointPos;
+  uniform float uPointStrength;
 
   // Baldosas: oscurece las juntas de una cuadrícula.
   float tiles(vec2 uv) {
@@ -108,18 +126,59 @@ const sceneFrag = `
     return mix(0.75, 1.0, inside.x * inside.y);
   }
 
+  float bricks(vec2 uv) {
+    uv.y *= 2.0;
+    uv.x += step(1.0, mod(floor(uv.y), 2.0)) * 0.5;
+    vec2 cell = fract(uv);
+    return mix(0.65, 1.0,
+      step(0.035, cell.x) * step(0.06, cell.y));
+  }
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+
+  float grass(vec2 uv) {
+    return 0.86 + hash(floor(uv * 18.0)) * 0.14;
+  }
+
+  float asphalt(vec2 uv) {
+    return 0.88 + hash(floor(uv * 45.0)) * 0.12;
+  }
+
   void main() {
     vec3 base = uMaterialColor.rgb;
 
-    // TODO: agregar aquí ladrillo, pasto, asfalto...
-    if (uPattern > 0.5) {
-      base *= tiles(vTexCoord * uRepeat);
+    vec2 uv = vTexCoord * uRepeat;
+    if (uPattern > 0.5 && uPattern < 1.5) {
+      base *= tiles(uv);
+    } else if (uPattern > 1.5 && uPattern < 2.5) {
+      base *= bricks(uv);
+    } else if (uPattern > 2.5 && uPattern < 3.5) {
+      base *= grass(uv);
+    } else if (uPattern > 3.5) {
+      base *= asphalt(uv);
     }
 
     // Luz ambiental + difusa (Lambert).
-    // TODO: especular (Phong), calle mojada y luces puntuales.
-    float diffuse = max(dot(normalize(vNormal), uToLight), 0.0);
+    vec3 normal = normalize(vNormal);
+    float diffuse = max(dot(normal, uToLight), 0.0);
     vec3 lit = base * (uAmbient + (1.0 - uAmbient) * diffuse);
+
+    vec3 viewDir = normalize(-vViewPos);
+    vec3 halfwayDir = normalize(uToLight + viewDir);
+    float specular = pow(max(dot(normal, halfwayDir), 0.0), 28.0);
+    lit += vec3(specular * uWetness * 0.35);
+
+    vec3 pointDelta = uPointPos - vViewPos;
+    float pointDistance = length(pointDelta);
+    vec3 pointDir = normalize(pointDelta);
+    float pointDiffuse = max(dot(normal, pointDir), 0.0);
+    float attenuation = 1.0 / (1.0 + pointDistance * pointDistance / 700000.0);
+    lit += base * pointDiffuse * attenuation * uPointStrength * 0.5;
+    lit += vec3(pow(max(dot(normal, normalize(pointDir + viewDir)), 0.0), 20.0) *
+      attenuation * uPointStrength * 0.25);
+
     if (uUnlit > 0.5) {
       lit = base;
     }

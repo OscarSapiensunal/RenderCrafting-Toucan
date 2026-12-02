@@ -15,14 +15,26 @@ class Tanqueta {
     this.side = config.lateral > 0 ? 1 : -1;
 
     this.time = 0;
+    this.sprayTimer = 0;
+    this.spray = [];
     this.place();
   }
 
   update(dt) {
     this.time += dt;
+    this.sprayTimer -= dt;
     this.place();
 
-    // TODO: chorro de agua (partículas) que empuje a la marcha.
+    const nearPlayer = Physics.groundDist(this.pos, game.player.pos) < 420;
+    if (nearPlayer && this.sprayTimer <= 0) {
+      this.sprayAtPlayer();
+      this.sprayTimer = 0.1;
+    }
+
+    for (const drop of this.spray) {
+      drop.update(dt);
+    }
+    this.spray = this.spray.filter((drop) => !drop.done());
   }
 
   // Se mueve sobre la ruta, así que sigue las curvas de la calle.
@@ -37,7 +49,22 @@ class Tanqueta {
     this.angle = p.angle + PI;
   }
 
-  // El frente es -z. TODO: reemplazar por un modelo 3D.
+  sprayAtPlayer() {
+    const from = createVector(this.pos.x, -70, this.pos.z);
+    const to = game.player.pos.copy();
+    to.y = -30;
+    const direction = p5.Vector.sub(to, from).normalize();
+    direction.mult(300);
+
+    for (let i = 0; i < 2; i++) {
+      const velocity = direction.copy();
+      velocity.x += random(-35, 35);
+      velocity.z += random(-35, 35);
+      this.spray.push(new WaterParticle(from, velocity));
+    }
+  }
+
+  // El frente es -z.
   draw() {
     if (!game.canSee(this.pos, 100)) {
       return;
@@ -76,6 +103,35 @@ class Tanqueta {
     }
 
     pop();
+
+    for (const drop of this.spray) {
+      drop.draw();
+    }
+  }
+}
+
+class WaterParticle {
+  constructor(pos, velocity) {
+    this.pos = pos.copy();
+    this.vel = velocity;
+    this.life = 1;
+  }
+
+  update(dt) {
+    Physics.integrate(this, dt);
+    this.life -= dt;
+  }
+
+  draw() {
+    push();
+    translate(this.pos.x, this.pos.y, this.pos.z);
+    Shaders.material([95, 175, 225], { alpha: 180, unlit: true });
+    sphere(5, 6, 4);
+    pop();
+  }
+
+  done() {
+    return this.life <= 0 || this.pos.y >= 0;
   }
 }
 

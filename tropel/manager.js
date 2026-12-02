@@ -19,18 +19,27 @@ const RULES = {
 // Aplica las reglas de un frame.
 // Devuelve "WIN", "DIE" o undefined si la partida sigue.
 function applyRules(dt) {
+  game.elapsed += dt;
   resolveContacts(dt);
   game.player.updatePlace();
   updateEnergy(dt);
   updateMarch(dt);
 
-  // TODO: puntaje según la energía, el tiempo y la gente que llegó.
+  const active = game.crowd.active().length;
+  const distance = max(0, game.player.place.s - game.scoreDistance);
+  game.scoreDistance = max(game.scoreDistance, game.player.place.s);
+  game.score += distance * 0.25 + active * dt;
 
   if (game.player.energy <= 0 ||
-      game.crowd.active().length < game.crowd.minimum) {
+      active < game.crowd.minimum) {
     return "DIE";
   }
-  return hasArrived() ? "WIN" : undefined;
+  if (hasArrived()) {
+    game.score = max(0, floor(game.score + game.player.energy * 10 +
+      active * 100 - game.elapsed * 2));
+    return "WIN";
+  }
+  return undefined;
 }
 
 // El ESMAD y la tanqueta no dejan pasar al jugador ni a la marcha.
@@ -54,7 +63,24 @@ function resolveContacts(dt) {
       }
     }
 
+    for (const vehicle of game.vehicles) {
+      for (const drop of vehicle.spray) {
+        if (drop.pos.y > -65) {
+          Physics.pushOutOfCircle(person.pos, drop.pos, Person.RADIUS + 5);
+        }
+      }
+    }
+
     game.world.resolve(person.pos, Person.RADIUS);
+  }
+
+  const marchers = game.crowd.active();
+  for (let i = 0; i < marchers.length; i++) {
+    for (let j = i + 1; j < marchers.length; j++) {
+      Physics.separateCircles(
+        marchers[i].pos, marchers[j].pos, 2 * Person.RADIUS);
+    }
+    game.world.resolve(marchers[i].pos, Person.RADIUS);
   }
 }
 
@@ -80,7 +106,7 @@ function updateEnergy(dt) {
     change += RULES.RUN;
   }
   if (inGas(player.pos)) {
-    change += RULES.GAS;
+    change += RULES.GAS * (player.hasMask ? 0.65 : 1);
   }
 
   player.energy = constrain(

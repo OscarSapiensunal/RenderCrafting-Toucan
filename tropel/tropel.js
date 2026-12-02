@@ -19,6 +19,9 @@ class Game {
   load(level) {
     this.projectiles = [];
     this.clouds = [];
+    this.score = 0;
+    this.elapsed = 0;
+    this.scoreDistance = 0;
     this.weather = createWeather(level.weather);
     this.world = createWorld(level.world);
     this.player = createPlayer(level.player);
@@ -174,14 +177,16 @@ class InitState {
     // Un nivel quieto sirve de fondo para el menú.
     game.load(levelManager.getLevel(0));
     hideHUD();
-    showScreen("TROPEL SIMULATOR",
+    showScreen("Artículo 37",
       "Guía las marchas de la Distrital, la Nacional y la Pedagógica " +
       "hasta la Plaza de Bolívar. Pasa por el lado libre de la calle y " +
       "evita los círculos rojos: ahí va a caer el gas.\n\n" +
       "La lluvia te cansa, pero disipa el gas. En las carpas azules " +
-      "recuperas energía.\n\n" +
+      "recuperas energía. El tapabocas reduce el daño del gas y la " +
+      "tanqueta puede empujar a la marcha con agua.\n\n" +
       "WASD o flechas: moverse · SHIFT: correr · P: pausa\n\n" +
-      "ENTER para empezar");
+      "Artículo 37 de la Constitución de Colombia protege la reunión y " +
+      "la manifestación pública pacífica.\n\nENTER para empezar");
   }
 
   draw() {
@@ -228,12 +233,13 @@ class WinState {
 
     if (this.last) {
       showScreen("¡Llegaron las tres marchas!",
-        "La Plaza de Bolívar está llena.\n\nENTER para volver al menú");
+        `La Plaza de Bolívar está llena.\nPuntaje: ${game.score}\n\n` +
+        "ENTER para volver al menú");
     } else {
       const next = levelManager.getLevel(state.level + 1);
       showScreen("¡Llegaron a la Plaza de Bolívar!",
         "Esta marcha va a esperar a las demás en la plaza.\n\n" +
-        `Sigue: ${next.name}\n\nENTER para continuar`);
+        `Puntaje: ${game.score}\nSigue: ${next.name}\n\nENTER para continuar`);
     }
   }
 
@@ -258,7 +264,7 @@ class LoseState {
   enter() {
     const title = game.player.energy <= 0 ?
       "Te quedaste sin energía" : "La marcha se dispersó";
-    showScreen(title, "ENTER para intentarlo otra vez");
+    showScreen(title, `Puntaje: ${game.score}\n\nENTER para intentarlo otra vez`);
   }
 
   draw() {
@@ -338,7 +344,6 @@ class LevelManager {
     return number === LevelManager.ROUTES.length - 1;
   }
 
-  // TODO: ajustar la dificultad y variar la hora del día.
   getLevel(number) {
     const { name, points, clashes } = LevelManager.ROUTES[number];
 
@@ -353,9 +358,9 @@ class LevelManager {
         dryTime: 14 - number,      // Segundos.
         rainTime: 8 + number,
         env: {
-          sky: [185, 200, 210],
+          sky: [[185, 200, 210], [220, 165, 115], [80, 95, 125]][number],
           toLight: [0.5, -1, 0.4], // Hacia la luz (-y es arriba).
-          ambient: 0.45,           // De 0 a 1.
+          ambient: [0.45, 0.4, 0.32][number],
           fogNear: 600,
           fogFar: 1900
         }
@@ -376,7 +381,7 @@ class LevelManager {
         clashes: clashes.map((at, i) => ({
           at: at,
           side: blockedSide(i),
-          launchEvery: 3.2 - 0.3 * number   // Segundos.
+          launchEvery: [3.2, 2.8, 2.4][number] // Segundos.
         }))
       },
       // vehicles.js: una tanqueta después del último enfrentamiento,

@@ -140,6 +140,7 @@ class Marcher extends Person {
     this.patience = Marcher.MAX_PATIENCE;
     this.leaving = false;
     this.leaveTime = Marcher.LEAVE_TIME;
+    this.hasBanner = random() < 0.12;
   }
 
   update(dt) {
@@ -162,7 +163,21 @@ class Marcher extends Person {
       game.crowd.freeLateral(s, leader.lateral + this.side));
     this.moveTo(target.x, target.z, dt, 8);
 
-    // TODO: separación entre personas (boids), pancartas y arengas.
+  }
+
+  drawExtras() {
+    if (!this.hasBanner) {
+      return;
+    }
+
+    push();
+    translate(9, -49, -5);
+    Shaders.material([95, 65, 45]);
+    box(2, 28, 2);
+    translate(16, -8, 0);
+    Shaders.material(this.colors.body);
+    box(32, 16, 2);
+    pop();
   }
 }
 
@@ -220,7 +235,10 @@ class Encapuchado extends LineMember {
     });
   }
 
-  // TODO: acciones de este bando.
+  drawExtras() {
+    const gesture = sin(this.clash.time * 3) * 0.25;
+    this.drawLimb(10, -34, 15, -1.35 + gesture, this.colors.body);
+  }
 }
 
 // El ESMAD bloquea el paso (ver resolveContacts() en manager.js).

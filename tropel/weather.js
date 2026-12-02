@@ -26,6 +26,10 @@ class Weather {
     this.config = config;
     this.raining = false;
     this.timer = config.dryTime;
+    this.time = 0;
+    this.nextLightning = random(8, 18);
+    this.lightning = 0;
+    this.wind = createVector(0, 0, 0);
 
     // Intensidad de la lluvia, de 0 a 1.
     this.rain = 0;
@@ -42,6 +46,16 @@ class Weather {
   }
 
   update(dt) {
+    this.time += dt;
+    this.nextLightning -= dt;
+    this.lightning = max(0, this.lightning - dt * 5);
+    if (this.raining && this.nextLightning <= 0) {
+      this.lightning = random(0.25, 0.8);
+      this.nextLightning = random(8, 18);
+    }
+    this.wind.set(sin(this.time * 0.19) * 24, 0,
+      cos(this.time * 0.13) * 16);
+
     this.timer -= dt;
     if (this.timer <= 0) {
       this.raining = !this.raining;
@@ -55,7 +69,6 @@ class Weather {
       drop.y = (drop.y + Weather.FALL_SPEED * dt) % Weather.HEIGHT;
     }
 
-    // TODO: viento (que también mueva el gas), truenos y charcos.
   }
 
   // Mezcla el ambiente seco con el de lluvia.
@@ -64,12 +77,15 @@ class Weather {
     const wet = Weather.STORM;
     const mix = (key) => lerp(dry[key], wet[key], this.rain);
 
+    const flash = this.lightning;
     return {
       toLight: dry.toLight,
-      sky: dry.sky.map((c, i) => lerp(c, wet.sky[i], this.rain)),
-      ambient: mix("ambient"),
+      sky: dry.sky.map((c, i) =>
+        min(255, lerp(c, wet.sky[i], this.rain) + flash * 150)),
+      ambient: min(1, mix("ambient") + flash * 0.3),
       fogNear: mix("fogNear"),
-      fogFar: mix("fogFar")
+      fogFar: mix("fogFar"),
+      wetness: this.rain
     };
   }
 
@@ -93,7 +109,7 @@ class Weather {
     beginShape(TRIANGLES);
     for (let i = 0; i < count; i++) {
       const drop = this.drops[i];
-      const x = wrap(drop.x, center.x);
+      const x = wrap(drop.x + this.wind.x * this.time, center.x);
       const z = wrap(drop.z, center.z);
       const y = drop.y - Weather.HEIGHT;
 
@@ -102,6 +118,19 @@ class Weather {
       vertex(x, y + 16, z);
     }
     endShape();
+
+    if (this.rain > 0.25) {
+      Shaders.material([65, 85, 100], {
+        alpha: 90 * this.rain,
+        unlit: true
+      });
+      for (const [x, z] of [[-120, -80], [95, 140], [210, -190]]) {
+        push();
+        translate(center.x + x, -0.5, center.z + z);
+        cylinder(38, 1, 16, 1);
+        pop();
+      }
+    }
   }
 }
 
