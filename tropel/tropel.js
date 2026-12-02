@@ -185,6 +185,7 @@ class InitState {
       "recuperas energía. El tapabocas reduce el daño del gas y la " +
       "tanqueta puede empujar a la marcha con agua.\n\n" +
       "WASD o flechas: moverse · SHIFT: correr · P: pausa\n\n" +
+      "ESPACIO o J: saltar las barricadas (gasta energía)\n\n" +
       "Artículo 37 de la Constitución de Colombia protege la reunión y " +
       "la manifestación pública pacífica.\n\nENTER para empezar");
   }
@@ -221,6 +222,9 @@ class PlayState {
   keyPressed(key) {
     if (key === "p" || key === "P") {
       state.change("PAUSE");
+    } else if (key === " " || key === "j" || key === "J" ||
+        keyCode === 32) {
+      game.player.jump();
     }
   }
 }
@@ -369,7 +373,15 @@ class LevelManager {
       world: {
         id: number,
         points: points,
-        shelters: clashes.map((at) => at - 0.15)
+        shelters: clashes.map((at) => at - 0.15),
+        obstacles: [
+          { at: 0.17, lateral: 0, width: 92, height: 38, depth: 24,
+            color: [135, 85, 55] },
+          { at: 0.51, lateral: number % 2 === 0 ? -18 : 18,
+            width: 78, height: 46, depth: 26, color: [80, 105, 120] },
+          { at: 0.88, lateral: 0, width: 88, height: 40, depth: 24,
+            color: [135, 85, 55] }
+        ]
       },
       // player.js
       player: { s: 250 },

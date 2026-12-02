@@ -24,7 +24,9 @@ Server en VS Code).
 
 * WASD o flechas: caminar y girar. La marcha te sigue.
 * SHIFT: correr (gasta energía).
+* ESPACIO o J: saltar barricadas (gasta un poco de energía).
 * P: pausa. En pausa, R vuelve al menú.
+* Las barricadas se pueden saltar o rodear; la marcha las rodea.
 * El ESMAD bloquea casi toda la calle: pasa por el lado libre.
 * Los círculos rojos avisan dónde va a caer el gas. El gas te quita
   energía y dispersa a la marcha; el tapabocas reduce su efecto.
@@ -42,7 +44,7 @@ Server en VS Code).
 | Archivo | Contenido |
 | --- | --- |
 | `tropel.js` | Clase `Game`, estados, rutas y niveles |
-| `world.js` | Calle, edificios, carpas y plaza |
+| `world.js` | Calle, edificios, carpas, obstáculos y plaza |
 | `spline.js` | Ruta de la marcha (Catmull-Rom) |
 | `weather.js` | Lluvia y cambios en el ambiente |
 | `player.js` | Jugador y cámara |

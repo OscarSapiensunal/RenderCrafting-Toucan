@@ -71,7 +71,7 @@ function resolveContacts(dt) {
       }
     }
 
-    game.world.resolve(person.pos, Person.RADIUS);
+    game.world.resolve(person.pos, Person.RADIUS, person.hop || 0);
   }
 
   const marchers = game.crowd.active();
@@ -80,7 +80,7 @@ function resolveContacts(dt) {
       Physics.separateCircles(
         marchers[i].pos, marchers[j].pos, 2 * Person.RADIUS);
     }
-    game.world.resolve(marchers[i].pos, Person.RADIUS);
+    game.world.resolve(marchers[i].pos, Person.RADIUS, marchers[i].hop);
   }
 }
 
