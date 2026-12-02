@@ -18,6 +18,9 @@ class World {
     this.plaza = this.route.at(this.route.length);
     this.road = this.createRoad(config.id);
     this.buildings = this.createBuildings();
+    this.trees = this.createTrees();
+    this.streetlights = this.createStreetlights();
+    this.stations = this.createStations();
 
     // Las carpas se alternan a los dos lados de la calle.
     this.shelters = config.shelters.map((fraction, i) =>
@@ -61,15 +64,76 @@ class World {
         const place = this.route.at(s, side * (World.HALF_WIDTH + 100));
         buildings.push({
           ...place,
+          side: side,
           w: 140,
           h: random(130, 340),
           d: 170,
-          color: random(colors)
+          color: random(colors),
+          graffiti: random() < 0.35 ?
+            random([[220, 95, 65], [70, 145, 115], [225, 185, 70]]) : undefined
         });
       }
     }
 
     return buildings;
+  }
+
+  createStreetlights() {
+    const lights = [];
+    for (let s = 300; s < this.route.length - World.PLAZA_RADIUS; s += 520) {
+      const side = lights.length % 2 === 0 ? 1 : -1;
+      lights.push(this.route.at(s, side * (World.HALF_WIDTH + 35)));
+    }
+    return lights;
+  }
+
+  createTrees() {
+    const trees = [];
+    for (let s = 450; s < this.route.length - World.PLAZA_RADIUS; s += 620) {
+      const side = trees.length % 2 === 0 ? 1 : -1;
+      trees.push(this.route.at(s, side * (World.HALF_WIDTH + 210)));
+    }
+    return trees;
+  }
+
+  createStations() {
+    const stations = [];
+    for (let s = 1250; s < this.route.length - World.PLAZA_RADIUS; s += 2300) {
+      const side = stations.length % 2 === 0 ? 1 : -1;
+      stations.push(this.route.at(s, side * (World.HALF_WIDTH + 70)));
+    }
+    return stations;
+  }
+
+  // Normal horizontal a la cara del edificio donde chocó el proyectil.
+  projectileNormal(pos) {
+    for (const building of this.buildings) {
+      if (pos.y < -building.h || pos.y > 0) {
+        continue;
+      }
+
+      const dx = pos.x - building.x;
+      const dz = pos.z - building.z;
+      const cos = Math.cos(building.angle);
+      const sin = Math.sin(building.angle);
+      const x = cos * dx + sin * dz;
+      const z = -sin * dx + cos * dz;
+
+      if (Math.abs(x) > building.w / 2 || Math.abs(z) > building.d / 2) {
+        continue;
+      }
+
+      const toX = building.w / 2 - Math.abs(x);
+      const toZ = building.d / 2 - Math.abs(z);
+      if (toX < toZ) {
+        const side = x < 0 ? -1 : 1;
+        return { x: cos * side, z: sin * side };
+      }
+
+      const side = z < 0 ? -1 : 1;
+      return { x: -sin * side, z: cos * side };
+    }
+    return undefined;
   }
 
   // Mantiene un círculo dentro de la calle o de la plaza.
@@ -100,12 +164,36 @@ class World {
   draw() {
     this.drawGround();
 
-    Shaders.material([100, 100, 106], { pattern: Shaders.TILES, repeat: 4 });
+    Shaders.material([85, 88, 94], { pattern: Shaders.ASPHALT, repeat: 24 });
     model(this.road);
 
     for (const b of this.buildings) {
       if (game.canSee(b, 200)) {
         this.drawBox(b, 0, 0, b.w, b.h, b.d, b.color);
+        if (b.graffiti !== undefined) {
+          this.drawBox(b, -b.side * (b.w / 2 + 1), 0,
+            2, 35, 48, b.graffiti);
+        }
+      }
+    }
+
+    for (const tree of this.trees) {
+      if (game.canSee(tree, 100)) {
+        this.drawTree(tree);
+      }
+    }
+
+    for (const light of this.streetlights) {
+      if (game.canSee(light, 180)) {
+        this.drawBox(light, 0, 0, 5, 135, 5, [70, 72, 75]);
+        this.drawBox(light, 0, -5, 34, 5, 5, [70, 72, 75]);
+        this.drawBox(light, 15, -5, 12, 4, 12, [235, 205, 125]);
+      }
+    }
+
+    for (const station of this.stations) {
+      if (game.canSee(station, 120)) {
+        this.drawStation(station);
       }
     }
 
@@ -119,7 +207,6 @@ class World {
       this.drawPlaza();
     }
 
-    // TODO: grafitis, árboles, postes, estaciones de TransMilenio...
   }
 
   // Un piso que sigue al jugador, debajo de la calle.
@@ -158,7 +245,23 @@ class World {
     pop();
   }
 
-  // TODO: reemplazar las cajas por modelos 3D.
+  drawTree(tree) {
+    this.drawBox(tree, 0, 0, 14, 75, 14, [105, 75, 50]);
+    push();
+    translate(tree.x, -100, tree.z);
+    Shaders.material([65, 125, 75]);
+    sphere(38, 10, 8);
+    pop();
+  }
+
+  drawStation(station) {
+    this.drawBox(station, 0, 0, 110, 5, 50, [115, 115, 120]);
+    this.drawBox(station, 0, 0, 125, 5, 60, [185, 45, 45]);
+    for (const x of [-55, 55]) {
+      this.drawBox(station, x, 0, 5, 45, 5, [70, 75, 80]);
+    }
+  }
+
   drawPlaza() {
     const p = this.plaza;
 

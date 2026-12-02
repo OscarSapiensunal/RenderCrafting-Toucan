@@ -53,5 +53,23 @@ class Physics {
     return true;
   }
 
-  // TODO: choques entre marchantes, rebotes y empujones.
+  // Separa dos cuerpos móviles por mitades para evitar que se atraviesen.
+  static separateCircles(a, b, minDist) {
+    const dx = a.x - b.x;
+    const dz = a.z - b.z;
+    const d = Math.hypot(dx, dz);
+
+    if (d >= minDist) {
+      return false;
+    }
+
+    const nx = d > 0 ? dx / d : 1;
+    const nz = d > 0 ? dz / d : 0;
+    const overlap = (minDist - d) / 2;
+    a.x += nx * overlap;
+    a.z += nz * overlap;
+    b.x -= nx * overlap;
+    b.z -= nz * overlap;
+    return true;
+  }
 }

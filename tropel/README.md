@@ -1,4 +1,4 @@
-# Tropel Simulator
+# Artículo 37
 
 Guía las marchas de la Distrital, la Nacional y la Pedagógica hasta la
 Plaza de Bolívar. Sobrevive a la lluvia y a los ataques del ESMAD (hoy
@@ -7,8 +7,12 @@ UNDMO) sin que la marcha se disperse.
 Las rutas son versiones simplificadas de Bogotá y los personajes son
 ficticios.
 
-**Estado:** base jugable con los tres niveles. Las figuras son
-provisionales. Lo que falta está marcado con `TODO` en cada archivo.
+**Estado:** juego jugable con tres niveles, puntaje, HUD, cámara suave,
+lluvia con viento y relámpagos, colisiones y efectos de agua.
+Las figuras son procedurales y representan personajes ficticios.
+
+El nombre alude al Artículo 37 de la Constitución de Colombia, que
+protege el derecho de reunión y de manifestación pública pacífica.
 
 ### Cómo abrirlo
 
@@ -23,10 +27,11 @@ Server en VS Code).
 * P: pausa. En pausa, R vuelve al menú.
 * El ESMAD bloquea casi toda la calle: pasa por el lado libre.
 * Los círculos rojos avisan dónde va a caer el gas. El gas te quita
-  energía y dispersa a la marcha.
+  energía y dispersa a la marcha; el tapabocas reduce su efecto.
 * La lluvia te cansa, pero el gas se disipa hasta 3 veces más rápido.
 * En las carpas azules recuperas energía, aunque esté lloviendo.
-* Chocar con la tanqueta te quita energía y dispersa a la marcha.
+* La tanqueta puede empujar a la marcha con su chorro de agua; chocar
+  con ella también quita energía y paciencia.
 * Para ganar, llega al centro de la plaza con al menos 8 personas.
 * Pierdes si te quedas sin energía o con menos de 8 personas.
 * Las marchas que llegan se quedan en la plaza en los niveles

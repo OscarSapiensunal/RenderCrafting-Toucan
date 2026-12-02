@@ -11,19 +11,47 @@ class Projectile {
     this.vel = Physics.launchVelocity(from, to, time);
     this.onLand = onLand;
     this.landed = false;
+    this.bounces = 0;
   }
 
   update(dt) {
+    const previous = this.pos.copy();
     Physics.integrate(this, dt);
+
+    const normal = game.world.projectileNormal(this.pos);
+    if (normal !== undefined) {
+      if (this.bounces === 0) {
+        const dot = this.vel.x * normal.x + this.vel.z * normal.z;
+        this.vel.x -= 1.5 * dot * normal.x;
+        this.vel.z -= 1.5 * dot * normal.z;
+        this.vel.y *= 0.55;
+        this.pos.x = previous.x;
+        this.pos.z = previous.z;
+        this.bounces++;
+      } else {
+        this.land();
+      }
+    }
 
     if (this.pos.y >= 0) {
       this.pos.y = 0;
-      this.landed = true;
-      this.onLand(this.pos.copy());
+      this.land();
     }
   }
 
+  land() {
+    if (this.landed) {
+      return;
+    }
+    this.pos.y = 0;
+    this.landed = true;
+    this.onLand(this.pos.copy());
+  }
+
   draw() {
+    if (!game.canSee(this.pos, 20)) {
+      return;
+    }
     push();
     translate(this.pos.x, this.pos.y, this.pos.z);
     Shaders.material([70, 70, 75]);
@@ -42,7 +70,6 @@ class Projectile {
     return this.landed;
   }
 
-  // TODO: otros proyectiles, choques con edificios y rebotes.
 }
 
 // Una partícula de humo: sube, crece y se desvanece.
@@ -55,7 +82,9 @@ class SmokeParticle {
   }
 
   update(dt) {
-    // TODO: viento y turbulencia.
+    const wind = game.weather.wind;
+    this.vel.x += (wind.x + random(-8, 8)) * dt;
+    this.vel.z += (wind.z + random(-8, 8)) * dt;
     this.pos.add(p5.Vector.mult(this.vel, dt));
     this.life -= dt;
   }
@@ -93,6 +122,8 @@ class GasCloud {
 
   update(dt) {
     this.time -= dt * (1 + GasCloud.RAIN_FACTOR * game.weather.rain);
+    this.pos.x += game.weather.wind.x * dt * 0.08;
+    this.pos.z += game.weather.wind.z * dt * 0.08;
 
     if (this.active()) {
       this.pending += GasCloud.RATE * dt;

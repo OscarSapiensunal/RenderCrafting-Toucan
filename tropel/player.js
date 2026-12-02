@@ -27,6 +27,8 @@ class Player extends Person {
     this.angle = start.angle;
     this.energy = Player.MAX_ENERGY;
     this.running = false;
+    this.hasMask = true;
+    this.cameraEye = undefined;
     this.updatePlace();
   }
 
@@ -46,7 +48,6 @@ class Player extends Person {
       this.advance(sin(this.angle) * step, -cos(this.angle) * step);
     }
 
-    // TODO: objetos (agua, tapabocas, sombrilla...).
   }
 
   // Actualiza en qué parte de la ruta está. Se guarda porque la usa
@@ -61,15 +62,75 @@ class Player extends Person {
   }
 
   // Cámara en tercera persona, detrás del jugador.
-  // TODO: suavizarla y evitar que atraviese edificios.
   getCamera() {
     const fx = sin(this.angle);
     const fz = -cos(this.angle);
+    const desired = createVector(
+      this.pos.x - fx * 230, -170, this.pos.z - fz * 230);
 
+    if (this.cameraEye === undefined) {
+      this.cameraEye = desired;
+    } else {
+      const smoothing = 1 - Math.exp(-8 * min(deltaTime, 50) / 1000);
+      this.cameraEye.lerp(desired, smoothing);
+    }
+
+    this.avoidBuildings();
     return {
-      eye: createVector(this.pos.x - fx * 230, -170, this.pos.z - fz * 230),
+      eye: this.cameraEye.copy(),
       target: createVector(this.pos.x + fx * 120, -30, this.pos.z + fz * 120)
     };
+  }
+
+  avoidBuildings() {
+    for (const building of game.world.buildings) {
+      const dx = this.cameraEye.x - building.x;
+      const dz = this.cameraEye.z - building.z;
+      const cos = Math.cos(building.angle);
+      const sin = Math.sin(building.angle);
+      const x = cos * dx + sin * dz;
+      const z = -sin * dx + cos * dz;
+      const halfW = building.w / 2 + 24;
+      const halfD = building.d / 2 + 24;
+
+      if (Math.abs(x) >= halfW || Math.abs(z) >= halfD) {
+        continue;
+      }
+
+      if (halfW - Math.abs(x) < halfD - Math.abs(z)) {
+        const side = x < 0 ? -1 : 1;
+        this.cameraEye.x += cos * (side * halfW - x);
+        this.cameraEye.z += sin * (side * halfW - x);
+      } else {
+        const side = z < 0 ? -1 : 1;
+        this.cameraEye.x += -sin * (side * halfD - z);
+        this.cameraEye.z += cos * (side * halfD - z);
+      }
+    }
+  }
+
+  drawExtras() {
+    if (game.player !== this) {
+      return;
+    }
+
+    // Pañuelo y sombrilla automática durante la lluvia.
+    push();
+    translate(0, -40, -5);
+    Shaders.material([45, 45, 50]);
+    sphere(3, 8, 6);
+    pop();
+
+    if (game.weather.rain > 0.1) {
+      push();
+      translate(0, -52, 4);
+      Shaders.material([55, 100, 145]);
+      cylinder(18, 3, 12, 1);
+      translate(0, 17, 0);
+      Shaders.material([75, 75, 80]);
+      cylinder(2, 34, 8, 1);
+      pop();
+    }
   }
 }
 
